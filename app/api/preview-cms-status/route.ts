@@ -2,8 +2,12 @@ import { getPublicCmsSnapshot } from "@/server/content/cms-repository";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  if (process.env.VERCEL_ENV !== "preview") {
+export async function GET(request: Request) {
+  const hostname = new URL(request.url).hostname;
+  const isProtectedDeployment = process.env.VERCEL_ENV === "production"
+    && hostname === process.env.VERCEL_URL
+    && hostname.endsWith(".vercel.app");
+  if (process.env.VERCEL_ENV !== "preview" && !isProtectedDeployment) {
     return new Response(null, { status: 404 });
   }
   const snapshot = await getPublicCmsSnapshot();
