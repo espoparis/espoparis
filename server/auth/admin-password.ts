@@ -7,7 +7,7 @@ export const ADMIN_SESSION_SECONDS = 60 * 60 * 4;
 export function getAdminPasswordConfig(env: Record<string, string | undefined> = process.env) {
   const email = env.ESPO_ADMIN_EMAIL?.trim().toLowerCase();
   const hash = env.ESPO_ADMIN_PASSWORD_HASH?.trim();
-  const sessionSecret = env.AUTH_SESSION_SECRET;
+  const sessionSecret = env.ESPO_ADMIN_SESSION_SECRET?.trim() || env.AUTH_SESSION_SECRET;
   if (!email || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
   if (!hash || !/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(hash) || !sessionSecret || sessionSecret.length < 32) return null;
   const [, salt, key] = hash.split(":");
