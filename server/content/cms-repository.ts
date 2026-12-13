@@ -105,7 +105,19 @@ export async function getPublicCmsSnapshot(at = new Date()): Promise<CmsPublicSn
     const result = await publicCmsCall<{ at: string }, { items: CmsItem[]; reflections: DailyReflection[]; profiles?: FacultyProfile[]; institutes?: InstituteRecord[]; donation?: DonationSettings }>("cms.public.snapshot", { at: at.toISOString() });
     return { state: "connected", items: result.items ?? [], reflections: result.reflections ?? [], profiles: result.profiles ?? [], institutes: result.institutes ?? [], donation: result.donation?.enabled && validPayPalDonationUrl(result.donation.paypalUrl) ? result.donation : undefined };
   } catch (error) {
-    return { state: "error", items: [], reflections: [], error: error instanceof Error ? error.message : "Unknown CMS error." };
+    const message = error instanceof Error ? error.message : "Unknown CMS error.";
+    if (process.env.VERCEL_ENV === "preview") {
+      const knownErrors = new Map([
+        ["Invalid CMS signature.", "signature-rejected"],
+        ["CMS_API_SECRET is not configured.", "bridge-key-missing"],
+        ["Apps Script shared secret must be at least 32 characters.", "key-too-short"],
+        ["Expired CMS request.", "request-expired"],
+      ]);
+      const category = knownErrors.get(message)
+        ?? (/context|permission|scope/i.test(message) ? "google-permission" : "upstream-error");
+      console.warn(`ESPO CMS preview storage check: ${category}`);
+    }
+    return { state: "error", items: [], reflections: [], error: message };
   }
 }
 
