@@ -7,6 +7,10 @@ import { RegisterHero } from "@/features/marketing/components/register-hero";
 import { RegisterProgramsSection } from "@/features/marketing/components/register-programs-section";
 import { RegisterStepsSection } from "@/features/marketing/components/register-steps-section";
 import { buildPageMetadata, createWebPageJsonLd } from "@/lib/seo";
+import { ContactFormSection } from "@/features/marketing/components/contact-form-section";
+import { isCmsConfigured } from "@/server/content/cms-repository";
+
+export const dynamic = "force-dynamic";
 
 type ProgramEntry = { title: string; description: string; audience: string };
 type StepEntry = { title: string; description: string };
@@ -36,6 +40,9 @@ export default async function RegisterPage(
   setRequestLocale(params.locale);
 
   const t = await getTranslations({ locale: params.locale, namespace: "register" });
+  const editorial = await getTranslations({ locale: params.locale, namespace: "editorial" });
+  const contact = await getTranslations({ locale: params.locale, namespace: "contact.form" });
+  const cmsConfigured = isCmsConfigured();
 
   return (
     <div className="flex flex-1 flex-col">
@@ -58,9 +65,30 @@ export default async function RegisterPage(
       />
 
       <PageFrame className="py-10 lg:py-14">
+        {cmsConfigured ? (
+          <ContactFormSection
+            locale={params.locale}
+            id="registration-form"
+            registration
+            eyebrow={editorial("registration")}
+            title={editorial("registrationTitle")}
+            description={editorial("registrationDescription")}
+            noteTitle={editorial("registrationNoteTitle")}
+            noteDescription={editorial("registrationNote")}
+            fields={{
+              ...contact.raw("fields"),
+              subject: editorial("registrationSubject"),
+              subjectPlaceholder: editorial("registrationSubject"),
+              message: editorial("registrationMessage"),
+              messagePlaceholder: editorial("registrationMessagePlaceholder"),
+              submit: editorial("registrationSubmit"),
+            }}
+          />
+        ) : null}
         <section className="pt-4">
           <RegisterFormSection
             locale={params.locale}
+            id={cmsConfigured ? "registration-forms-external" : "registration-form"}
             eyebrow={t("form.eyebrow")}
             title={t("form.title")}
             description={t("form.description")}

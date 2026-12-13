@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getAuthSession } from "@/server/auth/session";
 import { getContactInbox, isCmsConfigured } from "@/server/content/cms-repository";
 
@@ -16,6 +17,7 @@ export default async function ContactInboxPage({ params }: { params: Promise<{ l
   const session = await getAuthSession();
   if (session.identity?.role !== "admin") notFound();
   const t = labels[locale as keyof typeof labels] ?? labels.en;
+  const editorial = await getTranslations({ locale, namespace: "editorial" });
   let messages: Awaited<ReturnType<typeof getContactInbox>> = [];
   let error = !isCmsConfigured() ? t.offline : "";
   if (!error) {
@@ -30,7 +32,7 @@ export default async function ContactInboxPage({ params }: { params: Promise<{ l
         <div className="min-w-0 text-sm leading-7 text-muted-foreground">
           <p className="font-semibold text-foreground">{item.name}</p>
           <p className="break-all" dir="ltr">{item.email}</p>
-          <p>{item.locale.toUpperCase()} · {item.reason}</p>
+          <p>{item.locale.toUpperCase()} · {item.reason === "registration" ? editorial("registrationTitle") : item.reason}</p>
           <time dateTime={item.receivedAt}>{item.receivedAt}</time>
           <a className="mt-3 block w-fit underline underline-offset-4" href={`mailto:${encodeURIComponent(item.email)}?subject=${encodeURIComponent(`Re: ${item.subject}`)}`}>{t.reply}</a>
         </div>

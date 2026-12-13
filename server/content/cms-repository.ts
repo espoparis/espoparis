@@ -79,6 +79,10 @@ export function isCmsConfigured() {
   return Boolean(cmsConfig());
 }
 
+export async function reserveAdminSignInAttempt(): Promise<boolean> {
+  return (await publicCmsCall<Record<string, never>, { allowed: boolean }>("cms.auth.attempt", {})).allowed === true;
+}
+
 
 
 async function publicCmsCall<TInput, TOutput>(action: string, data: TInput): Promise<TOutput> {
@@ -135,10 +139,10 @@ export async function deleteDailyReflection(identity: AuthIdentity, id: string) 
   return cmsCall("cms.reflection.delete", { id }, identity);
 }
 
-export async function uploadCmsImage(identity: AuthIdentity, input: { name: string; mime: string; base64: string }) {
+export async function uploadCmsMedia(identity: AuthIdentity, input: { name: string; mime: string; base64: string }) {
   return cmsCall<typeof input, { id: string }>("cms.media.upload", input, identity);
 }
-export async function readCmsImage(id: string, identity?: AuthIdentity) {
+export async function readCmsMedia(id: string, identity?: AuthIdentity) {
   const input = { id };
   return identity
     ? cmsCall<typeof input, { mime: string; base64: string }>("cms.media.read", input, identity)

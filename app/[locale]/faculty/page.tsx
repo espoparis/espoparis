@@ -4,6 +4,8 @@ import { FacultyDirectory } from "@/features/marketing/components/faculty-direct
 import { getAboutContent } from "@/features/marketing/about-content";
 import { buildPageMetadata } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const params = await props.params;
   const content = await getAboutContent(params.locale);

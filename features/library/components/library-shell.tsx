@@ -22,7 +22,10 @@ export type LibraryCopy = {
 
 const capabilityIcons = { reader: BookOpen, metadata: Tags, access: ShieldCheck };
 
-export function LibraryShell({ copy, books }: { copy: LibraryCopy; books: PublishedBookMetadata[] }) {
+type BookCard = Pick<PublishedBookMetadata, "id" | "title" | "description" | "category">
+  & Partial<Pick<PublishedBookMetadata, "author" | "language">> & { document?: string; cover?: string };
+
+export function LibraryShell({ copy, books }: { copy: LibraryCopy; books: BookCard[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(copy.allCategories);
   const hasFilters = useMemo(() => query.trim().length > 0 || category !== copy.allCategories, [query, category, copy.allCategories]);
@@ -30,7 +33,7 @@ export function LibraryShell({ copy, books }: { copy: LibraryCopy; books: Publis
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return books.filter((book) => {
       const matchesCategory = category === copy.allCategories || book.category === category;
-      const haystack = `${book.title} ${book.author} ${book.category} ${book.language}`.toLocaleLowerCase();
+      const haystack = [book.title, book.author, book.category, book.language].filter(Boolean).join(" ").toLocaleLowerCase();
       const matchesQuery = normalizedQuery.length === 0 || haystack.includes(normalizedQuery);
       return matchesCategory && matchesQuery;
     });
@@ -58,7 +61,7 @@ export function LibraryShell({ copy, books }: { copy: LibraryCopy; books: Publis
           </label>
           <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:max-w-[52%]">
             <Filter className="size-4 shrink-0 text-primary" />
-            {[copy.allCategories, ...copy.categories].map((item) => (
+            {[...new Set([copy.allCategories, ...copy.categories, ...books.map((book) => book.category)])].map((item) => (
               <button
                 key={item}
                 onClick={() => setCategory(item)}
@@ -90,10 +93,15 @@ export function LibraryShell({ copy, books }: { copy: LibraryCopy; books: Publis
             <div className="grid gap-4 sm:grid-cols-2">
               {filteredBooks.map((book) => (
                 <article key={book.id} className="border-t border-border p-5">
-                  <p className="text-xs font-semibold uppercase tracking-[.14em] text-primary">{book.category} · {book.language}</p>
+                  {book.cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={book.cover} alt="" loading="lazy" className="mb-4 max-h-64 w-full object-contain" />
+                  ) : null}
+                  <p className="text-xs font-semibold uppercase tracking-[.14em] text-primary">{[book.category, book.language].filter(Boolean).join(" · ")}</p>
                   <h2 className="mt-3 font-display text-2xl font-semibold">{book.title}</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">{book.author}</p>
+                  {book.author ? <p className="mt-2 text-sm text-muted-foreground">{book.author}</p> : null}
                   {book.description ? <p className="mt-4 text-sm leading-6 text-muted-foreground">{book.description}</p> : null}
+                  {book.document ? <a href={book.document} rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4"><Download className="size-4" aria-hidden />{copy.downloadLabel} (PDF)</a> : null}
                 </article>
               ))}
             </div>

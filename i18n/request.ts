@@ -10,9 +10,19 @@ export default getRequestConfig(async ({requestLocale}) => {
     locale = routing.defaultLocale;
   }
 
+  const [{ default: baseMessages }, { default: handover }] = await Promise.all([
+    import(`../messages/${locale}.json`),
+    import(`../messages/handover/${locale}.json`),
+  ]);
+
   return {
     locale,
-    messages: (await import(`../messages/${locale}.json`)).default,
+    messages: {
+      ...baseMessages,
+      adminSignIn: handover.adminSignIn,
+      editorial: handover.editorial,
+      common: { ...baseMessages.common, nav: { ...baseMessages.common.nav, ...handover.common.nav } },
+    },
     timeZone: 'UTC',
     now: new Date(),
     // Optional: Configure formats for dates, numbers, etc.

@@ -17,7 +17,14 @@ const messagesDir = path.join(projectRoot, "messages");
 const SOURCE_LOCALE = "en";
 
 function readMessages(locale) {
-  return JSON.parse(fs.readFileSync(path.join(messagesDir, `${locale}.json`), "utf8"));
+  const base = JSON.parse(fs.readFileSync(path.join(messagesDir, `${locale}.json`), "utf8"));
+  const handover = JSON.parse(fs.readFileSync(path.join(messagesDir, "handover", `${locale}.json`), "utf8"));
+  return {
+    ...base,
+    adminSignIn: handover.adminSignIn,
+    editorial: handover.editorial,
+    common: { ...base.common, nav: { ...base.common.nav, ...handover.common.nav } },
+  };
 }
 
 /** Describes a value's shape: leaf type, object keys, or array length. */

@@ -13,9 +13,10 @@ export function buildContactInquiryEmail(input: ContactInquiryInput): EmailTempl
     general: "General enquiry",
     partnerships: "Partnerships",
     visit: "Visit planning",
+    registration: "Registration request",
   };
 
-  const subject = `Contact enquiry: ${input.subject}`;
+  const subject = `${input.reason === "registration" ? "Registration request" : "Contact enquiry"}: ${input.subject}`;
 
   // Every interpolated value below originates from a public form submission, so
   // each one is HTML-escaped before it reaches the markup.

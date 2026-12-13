@@ -1,0 +1,44 @@
+{
+  "adminSignIn": {
+    "title": "Connexion à l’administration",
+    "description": "Gérez les annonces, les articles, les livres et les demandes reçues.",
+    "username": "Identifiant (adresse institutionnelle)",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "pending": "Connexion en cours…",
+    "unavailable": "La connexion est temporairement indisponible. Contactez le responsable du site.",
+    "invalid": "Ces identifiants n’ont pas pu être vérifiés. Vérifiez-les et réessayez plus tard.",
+    "google": "Continuer avec Google",
+    "logout": "Se déconnecter"
+  },
+  "editorial": {
+    "bookSourceError": "Ajoutez un fichier PDF ou un lien Google Drive public valide.",
+    "workspaceDescription": "Gérez le site public et consultez les demandes reçues.",
+    "managePublications": "Gérer les publications",
+    "managePublicationsDescription": "Publiez les annonces, les articles, les photos et les livres.",
+    "manageInbox": "Demandes et messages",
+    "manageInboxDescription": "Consultez les demandes et répondez par courriel.",
+    "driveBookLink": "Lien public du PDF sur Google Drive",
+    "driveBookHint": "Pour un fichier volumineux, utilisez un lien Drive accessible à toute personne disposant du lien. Choisissez un fichier téléversé ou un lien.",
+    "article": "Article",
+    "book": "Livre",
+    "bookPdf": "PDF du livre (jusqu’à 3 Mo)",
+    "readPost": "Lire la publication complète",
+    "registration": "Inscription",
+    "registration-announcement": "Annonce d’inscription",
+    "registrationTitle": "Déposer une demande d’inscription",
+    "registrationDescription": "Indiquez à l’équipe des admissions ce que vous souhaitez étudier.",
+    "registrationNoteTitle": "Utilisation de la demande",
+    "registrationNote": "L’équipe des admissions utilise vos coordonnées pour répondre à votre demande. Indiquez uniquement les informations nécessaires.",
+    "registrationSubject": "Parcours d’études",
+    "registrationMessage": "Détails de votre demande",
+    "registrationMessagePlaceholder": "Indiquez la langue d’étude souhaitée et décrivez brièvement ce que vous aimeriez étudier.",
+    "registrationSubmit": "Envoyer la demande d’inscription",
+    "registrationReceived": "Votre demande a été reçue. L’équipe des admissions vous répondra par courriel."
+  },
+  "common": {
+    "nav": {
+      "activities": "Actualités et articles"
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { validateFacultyProfile, type FacultyProfile } from "@/server/content/fa
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getAuthSession } from "@/server/auth/session";
+import { normalizePublicDriveBookLink } from "@/server/media/files";
 import { canCms, validateCmsItem, validateDailyReflection, type CmsItem, type ContentStatus, type DailyReflection } from "@/server/content/cms";
 import { saveFacultyProfile, getCmsAdminSnapshot, deleteCmsItem, deleteDailyReflection, saveCmsItem, saveDailyReflection, transitionCmsItem } from "@/server/content/cms-repository";
 
@@ -36,20 +37,29 @@ export async function createCmsItemAction(locale: string, data: FormData) {
   if (id && !current) throw new Error("Content not found.");
   if (current?.status === "published" && !canCms(identity.role, "content.publish")) throw new Error("Publishing permission required.");
   const title = text(data, "title");
+  const publishNow = text(data, "intent") === "publish";
+  if (publishNow && !canCms(identity.role, "content.publish")) throw new Error("Publishing permission required.");
   const requestedSlug = text(data, "slug");
-  const status = current?.status ?? "draft";
+  const status = publishNow ? "published" : current?.status ?? "draft";
+  const kind = (text(data, "kind") || "news") as CmsItem["kind"];
+  const driveLink = kind === "book" ? text(data, "driveLink") : "";
+  const uploadedDocument = kind === "book" ? text(data, "document") : "";
+  if (driveLink && uploadedDocument) throw new Error("Choose one book file.");
+  const document = driveLink ? normalizePublicDriveBookLink(driveLink) : uploadedDocument;
   const item: CmsItem = {
     id: current?.id ?? randomUUID(),
-    kind: (text(data, "kind") || "news") as CmsItem["kind"],
+    kind,
     title,
-    slug: requestedSlug || slugify(title) || `post-${randomUUID().slice(0, 8)}`,
+    slug: requestedSlug || current?.slug || slugify(title) || `post-${randomUUID().slice(0, 8)}`,
     excerpt: text(data, "excerpt") || undefined,
     body: text(data, "body") || undefined,
     coverImage: text(data, "coverImage") || undefined,
+    document: document || undefined,
     status,
     schedule: {
       publishAt: text(data, "publishAt") || undefined,
       unpublishAt: text(data, "unpublishAt") || undefined,
+      priority: current?.schedule?.priority,
     },
     authorEmail: current?.authorEmail ?? identity.email,
     updatedAt: new Date().toISOString(),

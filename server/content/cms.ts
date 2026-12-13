@@ -1,7 +1,8 @@
-import { validImageReference } from "../media/files.ts";
+import { validCmsDocumentReference, validImageReference } from "../media/files.ts";
 import type { UserRole } from "@/server/platform/types";
 
-export type ContentKind = "news" | "activity" | "announcement" | "daily-reflection";
+export const cmsItemKinds = ["news", "activity", "announcement", "registration-announcement", "article", "book"] as const;
+export type ContentKind = (typeof cmsItemKinds)[number] | "daily-reflection";
 export type ContentStatus = "draft" | "review" | "scheduled" | "published" | "archived";
 export type ReflectionKind = "quran" | "hadith" | "wisdom";
 
@@ -32,6 +33,7 @@ export type CmsItem = {
   excerpt?: string;
   body?: string;
   coverImage?: string;
+  document?: string;
   status: ContentStatus;
   schedule?: ContentSchedule;
   authorEmail: string;
@@ -94,7 +96,7 @@ export function selectDailyReflection(items: DailyReflection[], at = new Date())
 
 
 const allowedTransitions: Record<ContentStatus, ReadonlySet<ContentStatus>> = {
-  draft: new Set(["review", "archived"]),
+  draft: new Set(["review", "published", "archived"]),
   review: new Set(["draft", "scheduled", "published", "archived"]),
   scheduled: new Set(["draft", "review", "published", "archived"]),
   published: new Set(["archived"]),
@@ -103,18 +105,21 @@ const allowedTransitions: Record<ContentStatus, ReadonlySet<ContentStatus>> = {
 
 export function canTransitionContent(role: UserRole, from: ContentStatus, to: ContentStatus) {
   if (!allowedTransitions[from]?.has(to)) return false;
-  if (to === "published") return canCms(role, "content.publish");
+  if (from === "published" || to === "published") return canCms(role, "content.publish");
   if (to === "scheduled") return canCms(role, "content.schedule");
   return canCms(role, "content.edit");
 }
 
 export function validateCmsItem(item: CmsItem): string[] {
   const errors: string[] = [];
-  if (!["news", "activity", "announcement"].includes(item.kind)) errors.push("invalid-kind");
+  if (!cmsItemKinds.includes(item.kind)) errors.push("invalid-kind");
   if (!["draft", "review", "scheduled", "published", "archived"].includes(item.status)) errors.push("invalid-status");
   if (!validImageReference(item.coverImage)) errors.push("invalid-image");
+  if (item.kind === "book" && !validCmsDocumentReference(item.document)) errors.push("invalid-book-pdf");
+  if (item.kind !== "book" && item.document) errors.push("unexpected-document");
   if (!item.id.trim()) errors.push("missing-id");
-  if (!item.title.trim()) errors.push("missing-title");
+  if (!item.title.trim() || item.title.length > 300) errors.push("invalid-title");
+  if ((item.excerpt?.length ?? 0) > 1500 || (item.body?.length ?? 0) > 30000) errors.push("content-too-long");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)) errors.push("invalid-slug");
   if (!item.authorEmail.includes("@")) errors.push("invalid-author-email");
   errors.push(...validateSchedule(item.schedule));

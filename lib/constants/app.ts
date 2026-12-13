@@ -13,6 +13,7 @@ export const publicNavLinks = [
   { href: "/academic-program", key: "academicProgram" },
   { href: "/faculty", key: "faculty" },
   { href: "/library", key: "library" },
+  { href: "/activities", key: "activities" },
   { href: "/learning", key: "learning" },
   { href: "/contact", key: "contact" },
 ] as const;

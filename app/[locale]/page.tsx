@@ -88,7 +88,7 @@ export default async function Home(
       />
       <HomeDailyReflection reflection={dailyReflection} locale={params.locale} copy={t.raw("dailyReflection")} />
       <HomeAccessSection locale={params.locale} copy={t.raw("accessSection")} />
-      <HomeNewsSection locale={params.locale} copy={tActivities.raw("copy")} items={cms.items.filter((item) => ["news", "activity", "announcement"].includes(item.kind))} />
+      <HomeNewsSection locale={params.locale} copy={tActivities.raw("copy")} items={cms.items.filter((item) => item.kind !== "book").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))} />
       <HomeAdmissionsSection locale={params.locale} registerHref={"/register"} content={aboutContent} />
       <HomeSupportSection locale={params.locale} copy={t.raw("supportSection")} />
     </div>

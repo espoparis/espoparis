@@ -18,6 +18,8 @@ import { AboutProgramsSection } from "@/features/marketing/components/about-prog
 import { getAboutContent } from "@/features/marketing/about-content";
 import { buildPageMetadata, createWebPageJsonLd } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(
   props: {
     params: Promise<{ locale: string }>;

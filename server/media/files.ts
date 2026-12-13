@@ -1,6 +1,21 @@
 export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 1024 * 1024;
-export type UploadPurpose = "cms-image" | "book-pdf" | "book-cover";
+export type UploadPurpose = "cms-image" | "cms-pdf" | "book-pdf" | "book-cover";
+export function validCmsDocumentReference(value?: string): value is string {
+  return Boolean(value && (
+    /^\/api\/content-media\/[A-Za-z0-9_-]{10,}$/.test(value) ||
+    /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{10,}\/view(?:\?resourcekey=[A-Za-z0-9_-]+)?$/.test(value)
+  ));
+}
+export function normalizePublicDriveBookLink(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.origin !== "https://drive.google.com" || url.username || url.password) return "";
+    const resourceKey = url.searchParams.get("resourcekey");
+    const result = `${url.origin}${url.pathname}${resourceKey ? `?resourcekey=${encodeURIComponent(resourceKey)}` : ""}`;
+    return validCmsDocumentReference(result) ? result : "";
+  } catch { return ""; }
+}
 export function driveFileId(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return "";
@@ -16,7 +31,7 @@ export function validImageReference(value?: string): boolean {
   return !value || /^\/api\/content-media\/[A-Za-z0-9_-]{10,}$/.test(value) || /^\/(?:faculty|images)\/[A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp)$/i.test(value);
 }
 export function validateUpload(bytes: Uint8Array, mime: string, purpose: UploadPurpose) {
-  const image = purpose !== "book-pdf";
+  const image = purpose !== "book-pdf" && purpose !== "cms-pdf";
   if (!bytes.length || bytes.length > (image ? MAX_IMAGE_BYTES : MAX_UPLOAD_BYTES)) throw new Error("upload-size");
   const start = Array.from(bytes.slice(0, 12));
   const pdf = mime === "application/pdf" && String.fromCharCode(...start.slice(0, 5)) === "%PDF-";

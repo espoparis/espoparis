@@ -2,10 +2,7 @@
 
 import { useFormState } from "react-dom";
 import { useTranslations } from "next-intl";
-import {
-  initialContactState,
-  submitContactInquiryAction,
-} from "@/features/marketing/actions";
+import { submitContactInquiryAction, type ActionState } from "@/features/marketing/actions";
 import { CONTACT_HONEYPOT_FIELD } from "@/lib/validation/contact";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Props = {
   locale: string;
+  id?: string;
   eyebrow: string;
   title: string;
   description: string;
   noteTitle: string;
   noteDescription: string;
+  registration?: boolean;
   fields: {
     name: string;
     email: string;
@@ -41,13 +40,17 @@ type Props = {
   };
 };
 
+const initialContactState: ActionState = { status: "idle" };
+
 export function ContactFormSection({
   locale,
+  id,
   eyebrow,
   title,
   description,
   noteTitle,
   noteDescription,
+  registration = false,
   fields,
 }: Props) {
   const t = useTranslations("contact.form");
@@ -70,10 +73,11 @@ export function ContactFormSection({
     return t("status.unknown");
   };
 
-  const message = state.messageKey ? resolveMessage(state.messageKey) : null;
+  const editorial = useTranslations("editorial");
+  const message = registration && state.status === "success" ? editorial("registrationReceived") : state.messageKey ? resolveMessage(state.messageKey) : null;
 
   return (
-    <section className="py-6 md:py-8">
+    <section id={id} className="scroll-mt-32 py-6 md:py-8">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,0.84fr)_minmax(0,1.16fr)] lg:gap-16">
         <div className="public-intro-stack">
           <p className="section-eyebrow">{eyebrow}</p>
@@ -130,7 +134,9 @@ export function ContactFormSection({
               </div>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+            {registration ? <input type="hidden" name="reason" value="registration" /> : null}
+            <div className={registration ? undefined : "grid gap-5 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]"}>
+              {!registration ? (
               <div className="space-y-2">
                 <Label htmlFor="reason">{fields.reason}</Label>
                 <Select id="reason" name="reason" defaultValue="general" size="lg">
@@ -141,6 +147,7 @@ export function ContactFormSection({
                   <option value="visit">{fields.reasonOptions.visit}</option>
                 </Select>
               </div>
+              ) : null}
               <div className="space-y-2">
                 <Label htmlFor="subject">{fields.subject}</Label>
                 <Input

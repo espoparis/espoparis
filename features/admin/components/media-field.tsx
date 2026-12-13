@@ -26,7 +26,8 @@ export function MediaField({ name, purpose, defaultValue = "", disabled = false,
   const [value, setValue] = useState(defaultValue);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const image = purpose !== "book-pdf";
+  const image = purpose !== "book-pdf" && purpose !== "cms-pdf";
+  const cms = purpose === "cms-image" || purpose === "cms-pdf";
   const folder = purpose === "book-pdf" ? "1SvUs5GA91RweQkJACbZhe5oIX0r0cczh" : "1pWWG3AI0NpnPyROc5TCSONTN59flIZGc";
   return <div className="space-y-3 border-t border-border pt-4">
     <p className="text-sm font-medium">{label}</p>
@@ -48,14 +49,14 @@ export function MediaField({ name, purpose, defaultValue = "", disabled = false,
       }} />
     </label>
     <p className="text-xs leading-6 text-muted-foreground">{t(image ? "uploadHint" : "pdfHint")}</p>
-    {purpose !== "cms-image" ? <>
+    {!cms ? <>
       <label className="block text-sm">{t("fileReference")}<input dir="ltr" value={value} onChange={(event) => setValue(event.target.value)} disabled={disabled || busy} className="mt-2 w-full rounded-sm border border-border bg-background p-3" /></label>
       <a href={`https://drive.google.com/drive/folders/${folder}`} target="_blank" rel="noopener noreferrer" className="inline-block text-sm underline underline-offset-4">{t("driveFolder")}</a>
     </> : <>
       {value ? <div className="flex items-start gap-4">
         {/* Native image avoids remote image configuration and preserves posters. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={value} alt={label} className="max-h-48 max-w-full object-contain" />
+        {image ? <img src={value} alt={label} className="max-h-48 max-w-full object-contain" /> : <a href={value} className="text-sm underline">{label}</a>}
         <button type="button" disabled={disabled || busy} onClick={() => setValue("")} className="text-sm underline">{t("clear")}</button>
       </div> : null}
     </>}

@@ -6,7 +6,7 @@ export type SessionTokenPayload = {
   email: string;
   name?: string;
   role: UserRole;
-  provider: "google-workspace";
+  provider: "google-workspace" | "admin-password";
   iat: number;
   exp: number;
 };
@@ -45,7 +45,7 @@ export function verifySessionToken(token: string, secret: string, now = new Date
   try {
     const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as SessionTokenPayload;
     const epoch = Math.floor(now.getTime() / 1000);
-    if (!payload.sub || !payload.email || !payload.role || payload.provider !== "google-workspace") return null;
+    if (!payload.sub || !payload.email || !payload.role || !["google-workspace", "admin-password"].includes(payload.provider)) return null;
     if (!Number.isFinite(payload.iat) || !Number.isFinite(payload.exp)) return null;
     if (payload.iat > epoch + 60 || payload.exp <= epoch) return null;
     return payload;

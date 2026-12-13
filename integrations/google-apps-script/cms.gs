@@ -19,7 +19,7 @@ var CMS_SETTINGS_SHEET = 'CMS Settings';
 var CMS_SETTINGS_HEADERS = ['Key','Value'];
 
 var CMS_CONTENT_HEADERS = [
-  'Id','Kind','Title','Slug','Excerpt','Body','CoverImage','Status','PublishAt','UnpublishAt','Priority','AuthorEmail','UpdatedAt'
+  'Id','Kind','Title','Slug','Excerpt','Body','CoverImage','Status','PublishAt','UnpublishAt','Priority','AuthorEmail','UpdatedAt','Document'
 ];
 var CMS_REFLECTION_HEADERS = [
   'Id','Kind','ArabicText','SourceLabel','TranslationEn','TranslationFr','TranslationAr','TranslationFa','OccasionLabel','ActiveFrom','ActiveUntil','Priority','Approved','UpdatedAt','UpdatedBy'
@@ -42,6 +42,10 @@ function ensureCmsSheet_(ss, name, headers) {
   var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
   if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   var current = sheet.getRange(1, 1, 1, headers.length).getDisplayValues()[0];
+  if (name === CMS_CONTENT_SHEET && !current[13] && current.slice(0,13).join(',') === headers.slice(0,13).join(',')) {
+    sheet.getRange(1,14).setValue(headers[13]);
+    current[13] = headers[13];
+  }
   for (var i = 0; i < headers.length; i++) {
     if (current[i] !== headers[i]) throw new Error('CMS schema mismatch in ' + name + ' at column ' + (i + 1) + '.');
   }
@@ -59,26 +63,55 @@ function doPost(e) {
     var result;
 
     if (action === 'health') result = { ok: true, service: 'espo-cms' };
+    else if (action === 'cms.auth.attempt') result = reserveCmsSignInAttempt_();
     else if (action === 'cms.admin.snapshot') { assertCmsCapability_(actor, 'view'); result = cmsAdminSnapshot_(); }
     else if (action === 'cms.inquiry.create') result = createCmsInquiry_(data);
     else if (action === 'cms.inquiries.list') { assertCmsCapability_(actor, 'inbox'); result = listCmsInquiries_(); }
     else if (action === 'cms.donation.save') { assertCmsCapability_(actor, 'publish'); result = saveCmsDonation_(data.settings); }
-    else if (action === 'cms.item.save') { assertCmsCapability_(actor, 'edit'); result = saveCmsItem_(data.item, actor); }
-    else if (action === 'cms.item.transition') { result = transitionCmsItem_(data, actor); }
-    else if (action === 'cms.item.delete') { assertCmsCapability_(actor, 'delete'); result = deleteCmsItem_(data.id, actor); }
+    else if (action === 'cms.item.save') { assertCmsCapability_(actor, 'edit'); result = withCmsItemLock_(function(){return saveCmsItem_(data.item, actor);}); }
+    else if (action === 'cms.item.transition') { result = withCmsItemLock_(function(){return transitionCmsItem_(data, actor);}); }
+    else if (action === 'cms.item.delete') { assertCmsCapability_(actor, 'delete'); result = withCmsItemLock_(function(){return deleteCmsItem_(data.id, actor);}); }
     else if (action === 'cms.reflection.save') { assertCmsCapability_(actor, 'reflection'); result = saveCmsReflection_(data.reflection, actor); }
     else if (action === 'cms.reflection.delete') { assertCmsCapability_(actor, 'delete'); result = deleteCmsReflection_(data.id, actor); }
     else if (action === 'cms.institute.save') { assertCmsCapability_(actor, 'edit'); result = saveCmsInstitute_(data.institute, actor); }
     else if (action === 'cms.institute.delete') { assertCmsCapability_(actor, 'delete'); result = deleteCmsInstitute_(data, actor); }
     else if (action === 'cms.profile.save') { assertCmsCapability_(actor, 'edit'); result = saveCmsProfile_(data.profile, actor); }
-    else if (action === 'cms.media.upload') { assertCmsCapability_(actor, 'edit'); result = uploadCmsImage_(data, actor); }
-    else if (action === 'cms.media.read') { result = readCmsImage_(data.id, actor); }
+    else if (action === 'cms.media.upload') { assertCmsCapability_(actor, 'edit'); result = uploadCmsMedia_(data, actor); }
+    else if (action === 'cms.media.read') { result = readCmsMedia_(data.id, actor); }
     else if (action === 'cms.public.snapshot') result = cmsPublicSnapshot_(data);
     else throw new Error('Unsupported CMS action: ' + action);
 
     return cmsJsonResponse_({ ok: true, result: result });
   } catch (error) {
     return cmsJsonResponse_({ ok: false, error: error.message });
+  }
+}
+
+function withCmsItemLock_(task) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var result = task();
+    SpreadsheetApp.flush();
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function reserveCmsSignInAttempt_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var store = PropertiesService.getScriptProperties();
+    var now = Date.now(), windowMs = 10 * 60 * 1000;
+    var hits = JSON.parse(store.getProperty('CMS_SIGN_IN_ATTEMPTS') || '[]').filter(function(ts) { return ts > now - windowMs; });
+    if (hits.length >= 12) return { allowed: false };
+    hits.push(now);
+    store.setProperty('CMS_SIGN_IN_ATTEMPTS', JSON.stringify(hits));
+    return { allowed: true };
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -129,7 +162,7 @@ function createCmsInquiry_(data) {
   var locale = String(data.locale || ''), reason = String(data.reason || '');
   if (name.length < 2 || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200 ||
       subject.length < 2 || subject.length > 200 || message.length < 20 || message.length > 5000 ||
-      ['en','fr','ar','fa'].indexOf(locale) < 0 || ['general','partnerships','visit'].indexOf(reason) < 0) {
+      ['en','fr','ar','fa'].indexOf(locale) < 0 || ['general','partnerships','visit','registration'].indexOf(reason) < 0) {
     throw new Error('Invalid contact inquiry.');
   }
   var id = Utilities.getUuid();
@@ -187,13 +220,21 @@ function cmsItemFromRow_(r) {
   return {
     id:r[0], kind:r[1], title:r[2], slug:r[3], excerpt:r[4] || undefined, body:r[5] || undefined,
     coverImage:r[6] || undefined, status:r[7], schedule:Object.keys(schedule).length ? schedule : undefined,
-    authorEmail:r[11], updatedAt:r[12]
+    authorEmail:r[11], updatedAt:r[12], document:r[13] || undefined
   };
 }
 
 function cmsItemRow_(item) {
   var schedule = item.schedule || {};
-  return [item.id,item.kind,item.title,item.slug,item.excerpt || '',item.body || '',item.coverImage || '',item.status,schedule.publishAt || '',schedule.unpublishAt || '',schedule.priority == null ? '' : schedule.priority,item.authorEmail,item.updatedAt];
+  return [item.id,item.kind,item.title,item.slug,item.excerpt || '',item.body || '',item.coverImage || '',item.status,schedule.publishAt || '',schedule.unpublishAt || '',schedule.priority == null ? '' : schedule.priority,item.authorEmail,item.updatedAt,item.document || ''];
+}
+
+function writeCmsItemRow_(sheet, row, item) {
+  var values = cmsItemRow_(item).map(function(value) {
+    return typeof value === 'string' && /^\s*[=+\-@]/.test(value) ? "'" + value : value;
+  });
+  if (row < 0) sheet.appendRow(values);
+  else sheet.getRange(row, 1, 1, CMS_CONTENT_HEADERS.length).setValues([values]);
 }
 
 function findCmsRowById_(sheet, id) {
@@ -205,7 +246,11 @@ function findCmsRowById_(sheet, id) {
 
 function validateCmsItem_(item) {
   if (!item || !String(item.id || '').trim()) throw new Error('CMS item id is required.');
-  if (['news','activity','announcement'].indexOf(String(item.kind)) < 0) throw new Error('Invalid CMS content kind.');
+  if (['news','activity','announcement','registration-announcement','article','book'].indexOf(String(item.kind)) < 0) throw new Error('Invalid CMS content kind.');
+  var document = String(item.document || '');
+  var validDocument = /^\/api\/content-media\/[A-Za-z0-9_-]{10,}$/.test(document) ||
+    /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{10,}\/view(?:\?resourcekey=[A-Za-z0-9_-]+)?$/.test(document);
+  if (item.kind === 'book' ? !validDocument : Boolean(document)) throw new Error('Invalid book PDF.');
   if (!String(item.title || '').trim()) throw new Error('CMS title is required.');
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(item.slug || ''))) throw new Error('CMS slug is invalid.');
   if (['draft','review','scheduled','published','archived'].indexOf(String(item.status)) < 0) throw new Error('Invalid CMS status.');
@@ -224,7 +269,7 @@ function saveCmsItem_(item, actor) {
   item.authorEmail = item.authorEmail || normalizeCmsEmail_(actor.email);
   var sheet = cmsSheet_(CMS_CONTENT_SHEET, CMS_CONTENT_HEADERS);
   var row = findCmsRowById_(sheet, item.id);
-  if (row < 0) sheet.appendRow(cmsItemRow_(item)); else sheet.getRange(row, 1, 1, CMS_CONTENT_HEADERS.length).setValues([cmsItemRow_(item)]);
+  writeCmsItemRow_(sheet, row, item);
   cmsAudit_(actor, 'item.save', 'content', item.id, { status:item.status, slug:item.slug });
   return cmsItemFromRow_(cmsItemRow_(item).map(String));
 }
@@ -236,15 +281,15 @@ function transitionCmsItem_(data, actor) {
   var current = cmsItemFromRow_(sheet.getRange(row, 1, 1, CMS_CONTENT_HEADERS.length).getDisplayValues()[0]);
   var target = String(data.status || '');
   var allowed = {
-    draft:['review','archived'], review:['draft','scheduled','published','archived'], scheduled:['draft','review','published','archived'], published:['archived'], archived:['draft']
+    draft:['review','published','archived'], review:['draft','scheduled','published','archived'], scheduled:['draft','review','published','archived'], published:['archived'], archived:['draft']
   };
   if (!allowed[current.status] || allowed[current.status].indexOf(target) < 0) throw new Error('Invalid CMS status transition.');
-  if (target === 'published') assertCmsCapability_(actor, 'publish'); else if (target === 'scheduled') assertCmsCapability_(actor, 'schedule'); else assertCmsCapability_(actor, 'edit');
+  if (target === 'published' || current.status === 'published') assertCmsCapability_(actor, 'publish'); else if (target === 'scheduled') assertCmsCapability_(actor, 'schedule'); else assertCmsCapability_(actor, 'edit');
   if (target === 'scheduled' && !(current.schedule && current.schedule.publishAt)) throw new Error('Scheduled content requires publishAt.');
   var previousStatus = current.status;
   current.status = target;
   current.updatedAt = new Date().toISOString();
-  sheet.getRange(row, 1, 1, CMS_CONTENT_HEADERS.length).setValues([cmsItemRow_(current)]);
+  writeCmsItemRow_(sheet, row, current);
   cmsAudit_(actor, 'item.transition', 'content', current.id, { from:previousStatus, to:target });
   return current;
 }
@@ -358,33 +403,40 @@ function provisionCmsMedia() {
   properties.setProperty('CMS_MEDIA_FOLDER_ID', folder.getId());
   return { folderId:folder.getId() };
 }
-function uploadCmsImage_(data, actor) {
-  if (!data.base64 || data.base64.length > 1400000) throw new Error('Image too large.');
+function uploadCmsMedia_(data, actor) {
+  var pdf = data.mime === 'application/pdf';
+  var maxBytes = pdf ? 3145728 : 1048576;
+  if (!data.base64 || data.base64.length > 4 * Math.ceil(maxBytes / 3)) throw new Error('Media too large.');
   var bytes = Utilities.base64Decode(data.base64);
-  if (!bytes.length || bytes.length > 1048576) throw new Error('Image too large.');
-  var b = bytes.map(function(v){return (v+256)%256;});
-  var valid = (data.mime === 'image/jpeg' && b[0] === 255 && b[1] === 216 && b[2] === 255) ||
+  if (!bytes.length || bytes.length > maxBytes) throw new Error('Media too large.');
+  var b = bytes.slice(0,12).map(function(v){return (v+256)%256;});
+  var valid = (pdf && String.fromCharCode.apply(null,b.slice(0,5)) === '%PDF-') ||
+    (data.mime === 'image/jpeg' && b[0] === 255 && b[1] === 216 && b[2] === 255) ||
     (data.mime === 'image/png' && b.slice(0,8).join(',') === '137,80,78,71,13,10,26,10') ||
     (data.mime === 'image/webp' && String.fromCharCode.apply(null,b.slice(0,4)) === 'RIFF' && String.fromCharCode.apply(null,b.slice(8,12)) === 'WEBP');
-  if (!valid) throw new Error('Invalid image.');
+  if (!valid) throw new Error('Invalid media.');
   var file = cmsMediaFolder_().createFile(Utilities.newBlob(bytes, data.mime, String(data.name || 'image').slice(0,120)));
   cmsAudit_(actor, 'media.upload', 'media', file.getId(), { mime:data.mime });
   return { id:file.getId() };
 }
-function readCmsImage_(id, actor) {
-  if (!/^[A-Za-z0-9_-]{10,}$/.test(String(id))) throw new Error('Invalid image.');
+function readCmsMedia_(id, actor) {
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(String(id))) throw new Error('Invalid media.');
+  var documentRef = false, imageRef = false;
   if (actor && actor.email) assertCmsCapability_(actor, 'edit');
   else {
     var ref = '/api/content-media/' + id;
     var snapshot = cmsPublicSnapshot_({});
-    var referenced = snapshot.items.some(function(item){return item.coverImage === ref;}) || snapshot.profiles.some(function(p){return p.image === ref;});
-    if (!referenced) throw new Error('Image not published.');
+    documentRef = snapshot.items.some(function(item){return item.kind === 'book' && item.document === ref;});
+    imageRef = snapshot.items.some(function(item){return item.coverImage === ref;}) || snapshot.profiles.some(function(p){return p.image === ref;});
+    if (!documentRef && !imageRef) throw new Error('Media not published.');
   }
   var file = DriveApp.getFileById(id), parents = file.getParents(), allowed = false;
   var folderId = cmsMediaFolder_().getId();
   while (parents.hasNext()) if (parents.next().getId() === folderId) allowed = true;
-  if (!allowed || file.isTrashed() || file.getSize() > 1048576) throw new Error('Image unavailable.');
-  return { mime:file.getMimeType(), base64:Utilities.base64Encode(file.getBlob().getBytes()) };
+  var mime = file.getMimeType(), pdf = mime === 'application/pdf';
+  if (!allowed || file.isTrashed() || file.getSize() > (pdf ? 3145728 : 1048576)) throw new Error('Media unavailable.');
+  if (!(actor && actor.email) && !(pdf ? documentRef : imageRef)) throw new Error('Media not published.');
+  return { mime:mime, base64:Utilities.base64Encode(file.getBlob().getBytes()) };
 }
 
 

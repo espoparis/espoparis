@@ -34,8 +34,8 @@ test("CMS bridge publishes donations only with the approved hosted link",()=>{
 });
 test("public image reads cannot reveal unreferenced or hidden Drive files",()=>{
   const c=bridge();c.cmsPublicSnapshot_=()=>({items:[],profiles:[]});
-  assert.throws(()=>c.readCmsImage_("abcdefghijk123",{}),/not published/);
-  assert.throws(()=>c.readCmsImage_("abcdefghijk123",{email:"staff@example.com",role:"teacher"}),/denied/);
+  assert.throws(()=>c.readCmsMedia_("abcdefghijk123",{}),/not published/);
+  assert.throws(()=>c.readCmsMedia_("abcdefghijk123",{email:"staff@example.com",role:"teacher"}),/denied/);
 });
 test("editor cannot overwrite an already approved profile or daily text",()=>{
   const c=bridge();const actor={email:"editor@example.com",role:"editor"};
@@ -56,5 +56,32 @@ test("editor cannot overwrite already published content through save",()=>{
 });
 test("image upload rejects mismatched bytes before accessing Drive",()=>{
   const c=bridge();c.Utilities={base64Decode:()=>[60,115,118,103,62]};
-  assert.throws(()=>c.uploadCmsImage_({base64:"PHN2Zz4=",mime:"image/jpeg"},{email:"a@example.com",role:"admin"}),/Invalid image/);
+  assert.throws(()=>c.uploadCmsMedia_({base64:"PHN2Zz4=",mime:"image/jpeg"},{email:"a@example.com",role:"admin"}),/Invalid media/);
+});
+
+test("public CMS PDF delivery requires a published book reference and the CMS Drive folder",()=>{
+  const c = bridge();
+  const id = "test-book-cms123";
+  const book = { kind: "book", document: `/api/content-media/${id}` };
+  c.cmsPublicSnapshot_ = () => ({ items: [book], profiles: [] });
+  c.cmsMediaFolder_ = () => ({ getId: () => "cms-folder" });
+  const file = {
+    getMimeType: () => "application/pdf",
+    getSize: () => 5,
+    isTrashed: () => false,
+    getBlob: () => ({ getBytes: () => Buffer.from("%PDF-") }),
+  };
+  c.DriveApp = { getFileById: () => ({
+    ...file,
+    getParents: () => {
+      let remaining = true;
+      return { hasNext: () => remaining, next: () => { remaining = false; return { getId: () => "cms-folder" }; } };
+    },
+  }) };
+  c.Utilities = { base64Encode: (bytes: Buffer) => bytes.toString("base64") };
+  assert.equal(c.readCmsMedia_(id, {}).mime, "application/pdf");
+  c.cmsPublicSnapshot_ = () => ({ items: [{ kind: "article", coverImage: book.document }], profiles: [] });
+  assert.throws(() => c.readCmsMedia_(id, {}), /not published/);
+  c.cmsPublicSnapshot_ = () => ({ items: [], profiles: [] });
+  assert.throws(() => c.readCmsMedia_(id, {}), /not published/);
 });

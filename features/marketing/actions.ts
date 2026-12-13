@@ -1,6 +1,6 @@
 "use server";
 
-import { headers, type UnsafeUnwrappedHeaders } from "next/headers";
+import { headers } from "next/headers";
 import {
   CONTACT_HONEYPOT_FIELD,
   contactInquirySchema,
@@ -20,12 +20,10 @@ export type ActionState = {
   messageKey?: string;
 };
 
-export const initialContactState: ActionState = { status: "idle" };
-
 const RATE_LIMIT = { limit: 3, windowMs: 10 * 60 * 1000 };
 
-function getClientKey() {
-  const headerList = (headers() as unknown as UnsafeUnwrappedHeaders);
+async function getClientKey() {
+  const headerList = await headers();
   const forwarded =
     headerList.get("x-vercel-forwarded-for") ??
     headerList.get("x-forwarded-for") ??
@@ -41,11 +39,12 @@ export async function submitContactInquiryAction(
 ): Promise<ActionState> {
   // Bots fill every field they can see, including the visually hidden one.
   // Report success so automated submitters get no signal to adapt.
-  if ((formData.get(CONTACT_HONEYPOT_FIELD) as string | null)?.trim()) {
+  const honeypot = formData.get(CONTACT_HONEYPOT_FIELD);
+  if (honeypot && (typeof honeypot !== "string" || honeypot.trim())) {
     return { status: "success", messageKey: "success" };
   }
 
-  const rateLimit = checkRateLimit(getClientKey(), RATE_LIMIT);
+  const rateLimit = checkRateLimit(await getClientKey(), RATE_LIMIT);
 
   if (!rateLimit.allowed) {
     return { status: "error", messageKey: "rateLimited" };
@@ -64,7 +63,7 @@ export async function submitContactInquiryAction(
     return { status: "error", messageKey: parsed.error.issues[0]?.message };
   }
 
-  if (!isCmsConfigured() && !isEmailConfigured()) {
+  if (!isCmsConfigured() && (parsed.data.reason === "registration" || !isEmailConfigured())) {
     return { status: "error", messageKey: "notConfigured" };
   }
 

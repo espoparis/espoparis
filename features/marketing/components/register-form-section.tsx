@@ -3,19 +3,20 @@ import { siteConfig } from "@/lib/site-config";
 
 type Props = {
   locale: string;
+  id?: string;
   eyebrow: string;
   title: string;
   description: string;
   openLabel: string;
 };
 
-export function RegisterFormSection({ locale, eyebrow, title, description, openLabel }: Props) {
+export function RegisterFormSection({ locale, id = "registration-form", eyebrow, title, description, openLabel }: Props) {
   const forms = [...siteConfig.registration.forms].sort(
     (a, b) => Number(b.locale === locale) - Number(a.locale === locale),
   );
 
   return (
-    <section id="registration-form" className="scroll-mt-32 py-6 md:py-8">
+    <section id={id} className="scroll-mt-32 py-6 md:py-8">
       <div className="public-section-stack mx-auto max-w-4xl">
         <div className="public-intro-stack max-w-3xl">
           <p className="section-eyebrow">{eyebrow}</p>

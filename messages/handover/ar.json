@@ -1,0 +1,44 @@
+{
+  "adminSignIn": {
+    "title": "دخول الإدارة",
+    "description": "أدر الإعلانات والمقالات والكتب والطلبات الواردة.",
+    "username": "اسم المستخدم (البريد المؤسسي)",
+    "password": "كلمة المرور",
+    "submit": "تسجيل الدخول",
+    "pending": "جارٍ تسجيل الدخول…",
+    "unavailable": "تسجيل الدخول غير متاح مؤقتًا. تواصل مع مسؤول الموقع.",
+    "invalid": "تعذّر التحقق من بيانات الدخول. راجعها وحاول مجددًا لاحقًا.",
+    "google": "المتابعة باستخدام Google",
+    "logout": "تسجيل الخروج"
+  },
+  "editorial": {
+    "bookSourceError": "أرفق ملف الكتاب أو ضع رابطًا عامًا صالحًا على Google Drive.",
+    "workspaceDescription": "أدر محتوى الموقع العام وتابع الطلبات الواردة.",
+    "managePublications": "إدارة المنشورات",
+    "managePublicationsDescription": "انشر الإعلانات والمقالات والصور والكتب.",
+    "manageInbox": "الطلبات والرسائل",
+    "manageInboxDescription": "راجع الطلبات الواردة وأجب عنها بالبريد الإلكتروني.",
+    "driveBookLink": "رابط PDF عام على Google Drive",
+    "driveBookHint": "للكتب الكبيرة، استخدم رابط Drive يمكن لأي شخص لديه الرابط فتحه. اختر إمّا رفع الملف أو إدخال الرابط.",
+    "article": "مقال",
+    "book": "كتاب",
+    "bookPdf": "ملف الكتاب PDF (حتى 3 ميغابايت)",
+    "readPost": "اقرأ المنشور كاملًا",
+    "registration": "التسجيل",
+    "registration-announcement": "إعلان تسجيل",
+    "registrationTitle": "قدّم طلب تسجيل",
+    "registrationDescription": "أخبر فريق القبول بما ترغب في دراسته.",
+    "registrationNoteTitle": "كيف يُستخدم الطلب؟",
+    "registrationNote": "يستخدم فريق القبول بيانات التواصل للردّ على طلبك الدراسي. أرسل المعلومات اللازمة لهذا الطلب فقط.",
+    "registrationSubject": "المسار الدراسي",
+    "registrationMessage": "تفاصيل الطلب الدراسي",
+    "registrationMessagePlaceholder": "اذكر لغة الدراسة المفضّلة وقدّم وصفًا موجزًا لما ترغب في دراسته.",
+    "registrationSubmit": "إرسال طلب التسجيل",
+    "registrationReceived": "تلقّينا طلب تسجيلك. سيردّ عليك فريق القبول بالبريد الإلكتروني."
+  },
+  "common": {
+    "nav": {
+      "activities": "الأخبار والمقالات"
+    }
+  }
+}

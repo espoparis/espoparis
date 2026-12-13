@@ -4,6 +4,8 @@ import { SupportPage } from "@/features/support/components/support-page";
 import { buildPageMetadata } from "@/lib/seo";
 import { getPublicCmsSnapshot } from "@/server/content/cms-repository";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "support" });

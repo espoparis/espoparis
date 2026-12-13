@@ -15,6 +15,6 @@ export default async function ActivitiesPage(props: { params: Promise<{ locale: 
   setRequestLocale(params.locale);
   const t = await getTranslations({ locale: params.locale, namespace: "activities" });
   const cms = await getPublicCmsSnapshot();
-  const items = cms.items.filter((item) => item.kind === "news" || item.kind === "activity" || item.kind === "announcement");
+  const items = cms.items.filter((item) => item.kind !== "book").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return <ActivitiesShell copy={t.raw("copy")} items={items} />;
 }

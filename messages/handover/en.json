@@ -1,0 +1,44 @@
+{
+  "adminSignIn": {
+    "title": "Administration sign-in",
+    "description": "Manage announcements, articles, books and incoming requests.",
+    "username": "Username (institutional email)",
+    "password": "Password",
+    "submit": "Sign in",
+    "pending": "Signing in…",
+    "unavailable": "Sign-in is temporarily unavailable. Contact the website administrator.",
+    "invalid": "These sign-in details could not be verified. Check them and try again later.",
+    "google": "Continue with Google",
+    "logout": "Sign out"
+  },
+  "editorial": {
+    "bookSourceError": "Add one book file or a valid public Google Drive link.",
+    "workspaceDescription": "Manage the public site and review incoming requests.",
+    "managePublications": "Manage publications",
+    "managePublicationsDescription": "Publish announcements, articles, photos and books.",
+    "manageInbox": "Requests and messages",
+    "manageInboxDescription": "Review submissions and reply by email.",
+    "driveBookLink": "Public Google Drive PDF link",
+    "driveBookHint": "For a larger book, use a Drive link viewable by anyone with the link. Choose either a file upload or a Drive link.",
+    "article": "Article",
+    "book": "Book",
+    "bookPdf": "Book PDF (up to 3 MB)",
+    "readPost": "Read the full post",
+    "registration": "Registration",
+    "registration-announcement": "Registration announcement",
+    "registrationTitle": "Submit a registration request",
+    "registrationDescription": "Tell the admissions team what you would like to study.",
+    "registrationNoteTitle": "How the request is used",
+    "registrationNote": "The admissions team uses your contact details to respond about your studies. Send only the information needed for this request.",
+    "registrationSubject": "Study track",
+    "registrationMessage": "Tell us about your study request",
+    "registrationMessagePlaceholder": "Include your preferred study language and a short description of what you would like to study.",
+    "registrationSubmit": "Send registration request",
+    "registrationReceived": "Your registration request has been received. The admissions team will reply by email."
+  },
+  "common": {
+    "nav": {
+      "activities": "News and articles"
+    }
+  }
+}

@@ -8,6 +8,8 @@ import { getFacultyImage } from "@/features/marketing/faculty-images";
 import { Link } from "@/lib/navigation";
 import { buildPageMetadata } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(props: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
   const params = await props.params;
   const content = await getAboutContent(params.locale);

@@ -10,7 +10,7 @@ export const contactInquirySchema = z.object({
   locale: z.enum(routing.locales, { message: "localeInvalid" }),
   name: z.string().trim().min(2, "nameRequired").max(120, "nameTooLong"),
   email: z.string().trim().email("emailInvalid").max(200, "emailTooLong"),
-  reason: z.enum(["general", "partnerships", "visit"], { message: "reasonInvalid" }),
+  reason: z.enum(["general", "partnerships", "visit", "registration"], { message: "reasonInvalid" }),
   subject: z.string().trim().min(4, "subjectRequired").max(200, "subjectTooLong"),
   message: z.string().trim().min(20, "messageTooShort").max(5000, "messageTooLong"),
 });
