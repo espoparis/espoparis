@@ -49,6 +49,7 @@ export default async function Home(
   const cms = await getPublicCmsSnapshot();
   const dailyReflection = selectDailyReflection(cms.reflections);
   const prayerImage = cms.items.find((item) => item.slug === "dua-al-faraj" && item.kind === "announcement")?.coverImage;
+  const showPrayer = Boolean(prayerImage && validImageReference(prayerImage));
 
   return (
     <div className="flex flex-1 flex-col">
@@ -60,6 +61,15 @@ export default async function Home(
           description: t("seo.description"),
         })}
       />
+
+      {showPrayer ? (
+        <section id="dua-al-faraj" aria-labelledby="dua-al-faraj-title" className="page-shell scroll-mt-28 pb-12 pt-8 text-center sm:pt-12" lang="ar" dir="rtl">
+          <h2 id="dua-al-faraj-title" className="public-heading-display">دعاء الفرج</h2>
+          {/* The CMS supplies the poster. Keep its original aspect ratio so the full prayer is legible. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={prayerImage} alt="النص الكامل لدعاء الفرج باللغة العربية" className="mx-auto mt-6 block h-auto w-full max-w-md rounded-sm" />
+        </section>
+      ) : null}
 
       <HomeHero
         badge={t("badge")}
@@ -90,16 +100,9 @@ export default async function Home(
       />
       <HomeDailyReflection reflection={dailyReflection} locale={params.locale} copy={t.raw("dailyReflection")} />
       <HomeAccessSection locale={params.locale} copy={t.raw("accessSection")} />
-      {prayerImage && validImageReference(prayerImage) ? (
-        <section id="dua-al-faraj" aria-labelledby="dua-al-faraj-title" className="page-shell editorial-section scroll-mt-28 text-center" lang="ar" dir="rtl">
-          <h2 id="dua-al-faraj-title" className="public-heading-display">دعاء الفرج</h2>
-          {/* The CMS supplies the poster. Keep its original aspect ratio so the full prayer is legible. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={prayerImage} alt="النص الكامل لدعاء الفرج باللغة العربية" loading="lazy" className="mx-auto mt-6 block h-auto w-full max-w-md rounded-sm" />
-        </section>
-      ) : (
+      {!showPrayer ? (
         <HomeNewsSection locale={params.locale} copy={tActivities.raw("copy")} items={cms.items.filter((item) => item.kind !== "book").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))} />
-      )}
+      ) : null}
       <HomeAdmissionsSection locale={params.locale} registerHref={"/register"} content={aboutContent} />
       <HomeSupportSection locale={params.locale} copy={t.raw("supportSection")} />
     </div>
